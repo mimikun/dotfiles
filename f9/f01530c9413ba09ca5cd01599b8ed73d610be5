@@ -1,0 +1,14 @@
+dot_claude/private_settings.json
+  h_220433a6faf6b8 145-146,148-149,263-264,266-267,314-315
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f9f01530c9413ba09ca5cd01599b8ed73d610be5",
+  "prompts": {},
+  "humans": {
+    "h_220433a6faf6b8": {
+      "author": "Yuto Tanaka <git@mimikun.dev>"
+    }
+  }
+}
