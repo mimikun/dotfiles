@@ -1,0 +1,23 @@
+dot_claude/hooks/executable_japanese-guard.py
+  s_599b76f6ad4923::t_87e9619803ed59 1-253
+dot_claude/hooks/japanese-guard.LICENSE
+  s_599b76f6ad4923::t_626d1e4c4faaf4 1-206
+dot_claude/private_settings.json
+  s_599b76f6ad4923::t_52c877cbc72df7 259-267,310-317
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d8f4b0de5ca24b4cccf3f783aa40ff96aa77b6e5",
+  "prompts": {},
+  "sessions": {
+    "s_599b76f6ad4923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4329533-ee39-466a-ac4b-65bfef05823c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuto Tanaka <git@mimikun.dev>"
+    }
+  }
+}
