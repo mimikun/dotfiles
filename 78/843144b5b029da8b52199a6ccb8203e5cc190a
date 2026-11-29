@@ -1,0 +1,19 @@
+dot_claude/skills/use-spark/SKILL.md
+  s_1a2192ec651f7a::t_490b8fa6f8c0d8 9,53,140,337,345,657,685,736-771,919,925
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78843144b5b029da8b52199a6ccb8203e5cc190a",
+  "prompts": {},
+  "sessions": {
+    "s_1a2192ec651f7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9bba87b-d3f2-4959-aa6a-b8351999f172",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuto Tanaka <git@mimikun.dev>"
+    }
+  }
+}
