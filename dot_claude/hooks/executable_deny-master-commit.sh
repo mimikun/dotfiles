@@ -72,7 +72,7 @@ hook_cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null) || hook_cwd
 #   $3 targets_protected  push only: 1 when the refspec names master/main
 check_git() {
     local kind=$1 target_dir=$2 targets_protected=${3:-0}
-    local toplevel branch on_protected=0
+    local toplevel common repo branch on_protected=0
 
     target_dir=${target_dir/#\~/$HOME}
     [ -n "$target_dir" ] || target_dir=$PWD
@@ -82,7 +82,15 @@ check_git() {
     [ -n "$toplevel" ] || return 0
 
     # The one repository whose own AGENTS.md grants direct master commits.
-    case ${toplevel##*/} in
+    # Named by its main checkout: a linked worktree's toplevel is the worktree's
+    # own directory (agents work in ../agent-system-<desc>), so the toplevel name
+    # would treat every worktree of it as some other repository.
+    common=$(git -C "$target_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=""
+    case $common in
+        */.git) repo=${common%/.git} ;;
+        *) repo=$toplevel ;;
+    esac
+    case ${repo##*/} in
         mimikun.agent-system) return 0 ;;
     esac
 

@@ -47,6 +47,11 @@ new_repo "$tmp/on-feature" feat/x
 new_repo "$tmp/mimikun.agent-system" master
 new_repo "$tmp/detached" master
 git -C "$tmp/detached" checkout -q --detach HEAD
+# Agents write through linked worktrees named after the task, not the repository.
+git -C "$tmp/mimikun.agent-system" worktree add -q --detach "$tmp/agent-system-task" 2>/dev/null
+# The reverse: a worktree of a protected repository that happens to carry the
+# allowlisted name must not inherit the exemption.
+git -C "$tmp/on-master" worktree add -q --detach "$tmp/wt/mimikun.agent-system" 2>/dev/null
 mkdir -p "$tmp/plain"
 
 fail=0
@@ -131,6 +136,12 @@ check DENY "$tmp/plain" "cd $tmp/on-master && git commit -m x; cd $tmp/on-featur
 # mimikun.agent-system grants direct master commits in its own AGENTS.md.
 check allow "$tmp/mimikun.agent-system" 'git commit -m "chore: x"'
 check allow "$tmp/mimikun.agent-system" 'git push origin HEAD:master'
+# Its worktrees are the same repository. Judged by the shared .git, not the
+# worktree's directory name.
+check allow "$tmp/agent-system-task" 'git commit -m "chore: x"'
+check allow "$tmp/agent-system-task" 'git push origin HEAD:master'
+check allow "$tmp" 'git -C agent-system-task push origin HEAD:master'
+check DENY "$tmp/wt/mimikun.agent-system" 'git push origin HEAD:master'
 
 # Nothing to protect, and nothing to crash on.
 check allow "$tmp/plain" 'git commit -m x'
