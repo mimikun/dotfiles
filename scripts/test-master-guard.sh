@@ -48,7 +48,7 @@ new_repo "$tmp/mimikun.agent-system" master
 new_repo "$tmp/detached" master
 git -C "$tmp/detached" checkout -q --detach HEAD
 # Agents write through linked worktrees named after the task, not the repository.
-git -C "$tmp/mimikun.agent-system" worktree add -q --detach "$tmp/agent-system-task" 2>/dev/null
+git -C "$tmp/mimikun.agent-system" worktree add -q -b main "$tmp/agent-system-task" 2>/dev/null
 # The reverse: a worktree of a protected repository that happens to carry the
 # allowlisted name must not inherit the exemption.
 git -C "$tmp/on-master" worktree add -q --detach "$tmp/wt/mimikun.agent-system" 2>/dev/null
@@ -140,7 +140,7 @@ check allow "$tmp/mimikun.agent-system" 'git push origin HEAD:master'
 # worktree's directory name.
 check allow "$tmp/agent-system-task" 'git commit -m "chore: x"'
 check allow "$tmp/agent-system-task" 'git push origin HEAD:master'
-check allow "$tmp" 'git -C agent-system-task push origin HEAD:master'
+check allow "$tmp" "git -C $tmp/agent-system-task push origin HEAD:master"
 check DENY "$tmp/wt/mimikun.agent-system" 'git push origin HEAD:master'
 
 # Nothing to protect, and nothing to crash on.
