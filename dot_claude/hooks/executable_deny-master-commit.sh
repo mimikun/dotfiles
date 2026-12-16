@@ -112,8 +112,13 @@ check_git() {
 
 cd_dir=""
 
+# A newline ends a command just as `;` does. `read` stops at the first one, so
+# without this a push on the second line of a multi-line command was never
+# parsed, and went through (2026-12-16).
+flat=${command//$'\n'/ ; }
+
 # Word splitting is the point here: the operators become their own tokens.
-read -r -a tokens <<<"${command//[;&|]/ & }"
+read -r -a tokens <<<"${flat//[;&|]/ & }"
 
 i=0
 count=${#tokens[@]}

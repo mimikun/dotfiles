@@ -133,6 +133,13 @@ check allow "$tmp/on-master" "git -C $tmp/on-master status; git -C $tmp/on-featu
 # Every git in the command is judged, not just the last one.
 check DENY "$tmp/plain" "cd $tmp/on-master && git commit -m x; cd $tmp/on-feature && git commit -m y"
 
+# A newline separates commands like `;`. Only the first line used to be read,
+# so a push or commit further down a multi-line command was never judged.
+check DENY "$tmp/on-feature" $'git status\ngit push origin HEAD:master'
+check DENY "$tmp/plain" $'cd '"$tmp"$'/on-master\ngit commit -m x'
+check DENY "$tmp/on-feature" $'echo start\ngit -C '"$tmp"$'/on-master commit -m x'
+check allow "$tmp/on-master" $'cd '"$tmp"$'/on-feature\ngit commit -m x'
+
 # mimikun.agent-system grants direct master commits in its own AGENTS.md.
 check allow "$tmp/mimikun.agent-system" 'git commit -m "chore: x"'
 check allow "$tmp/mimikun.agent-system" 'git push origin HEAD:master'
