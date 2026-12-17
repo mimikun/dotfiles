@@ -21,7 +21,7 @@
   5. **マージ**: 本人が行う（下の「Git とコミット」）
 - **聞かずに実行してよいもの**（上の5種類に当たらない限り）: 自分のリポジトリへの
   push（PR のブランチを含む）と PR の作成、Todoist のタスクの作成・編集・完了
-  （`no-ai` は除く）、カレンダーへの予定の追加・変更、`chezmoi update` など手元の設定の反映
+  （`no-ai` は除く）、カレンダーへの予定の追加・変更、`git pull` と `chezmoi apply` による手元の設定の反映
 - **公開リポジトリに個人的なことを書かない規則は、確認の有無と関係なく残る。**
   push してからでは消せないので、書く前に判定する（`CLAUDE.md`「🧠 memory の置き場所」）
 
@@ -167,6 +167,8 @@ git push origin HEAD:master
 
 ## 🤖 Claude Code 自身の設定
 
+- **`chezmoi update` は使わない。** 反映は、source ディレクトリで `git pull --ff-only`
+  してから `chezmoi apply` する（本人の運用）。PR のマージ後に案内するのもこの2手順
 - 実際に読まれる設定は `~/.claude/settings.json` で、chezmoi 管理下にある
   （`dot_claude/private_settings.json`）。ファイルを直接編集すると drift が発生する。
   編集後に `chezmoi add` を実行するか、`chezmoi edit` を使うこと。
