@@ -126,7 +126,10 @@ cd_dir=""
 # nested inside $(...). When it ends with a quote still open, it has misread
 # the command, and a push it hid inside that "quote" would go through
 # (CodeRabbit, PR #3815). Then, or if awk fails, split the old way, where every
-# separator counts even inside quotes: a false deny, never a false allow.
+# separator counts even inside quotes. That split also breaks quoted words
+# apart, so a `cd` or a `-C "a b"` path read from it cannot be trusted to say
+# where a commit lands: any commit or push in such a command is denied outright.
+# A false deny, never a false allow.
 split_quoted() {
     printf '%s' "$command" | awk '
     { text = text (NR > 1 ? "\n" : "") $0 }
@@ -140,13 +143,17 @@ split_quoted() {
             if (ch == "\\" && quote != "\047") { word = word ch; escaped = 1; have = 1; continue }
             if (quote != "") {
                 word = word ch
-                if (ch == quote || (quote == "A" && ch == "\047")) quote = ""
+                # "A" marks $\047\047: only an apostrophe closes it, never a literal A.
+                if (quote == "A" ? ch == "\047" : ch == quote) quote = ""
                 continue
             }
             if (ch == "$" && substr(text, k + 1, 1) == "\047") {
                 word = word "$\047"; quote = "A"; have = 1; k++
             }
             else if (ch == "\047" || ch == "\"") { word = word ch; quote = ch; have = 1 }
+            # A # that starts a word comments out the rest of the line. Read as
+            # text, an apostrophe in it ("# don\047t") left a quote open.
+            else if (ch == "#" && !have) { while (k < n && substr(text, k + 1, 1) != "\n") k++ }
             else if (ch == " " || ch == "\t") flush()
             else if (ch == ";" || ch == "&" || ch == "|" || ch == "\n") { flush(); printf "&\037" }
             else { word = word ch; have = 1 }
@@ -165,6 +172,15 @@ if split=$(split_quoted); then
 else
     flat=${command//$'\n'/ ; }
     read -r -a tokens <<<"${flat//[;&|]/ & }"
+    saw_git=0
+    for token in "${tokens[@]}"; do
+        case $token in
+            git) saw_git=1 ;;
+            commit | push)
+                [ "$saw_git" -eq 1 ] && deny "This command's quotes could not be read, so where its git $token runs is unknown. Run the git $token as a separate command with plain quoting."
+                ;;
+        esac
+    done
 fi
 
 i=0
