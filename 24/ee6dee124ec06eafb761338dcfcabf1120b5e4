@@ -1,0 +1,19 @@
+dot_claude/rules/general.md
+  s_ae4396c186933c::t_8aa0d2f44f0318 24,170-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24ee6dee124ec06eafb761338dcfcabf1120b5e4",
+  "prompts": {},
+  "sessions": {
+    "s_ae4396c186933c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6f58492-52be-4457-8d6b-f075fbf8c46f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuto Tanaka <git@mimikun.dev>"
+    }
+  }
+}
