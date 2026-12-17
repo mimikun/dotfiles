@@ -188,8 +188,10 @@ git push origin HEAD:master
   **この2つを呼ぶときは `model` を明示する**（Explore で `model: "haiku"` を渡すと
   Haiku になった）。エラーも警告も出ないので、書き忘れは料金でしか気づけない。
   2026-12-18 に、各エージェント自身にシステムプロンプト上のモデル ID を答えさせて
-  実測した。**他の組み込みエージェントは未検証** — 効いている前提で扱わず、
-  同じ方法で確かめること。
+  実測した。ドキュメントにも同じことが書いてある（https://code.claude.com/docs/en/sub-agents :
+  "Setting `CLAUDE_CODE_SUBAGENT_MODEL` by itself doesn't change the model the built-in
+  Explore and Plan subagents run on."）。**他の組み込みエージェントは未検証** —
+  効いている前提で扱わず、同じ方法で確かめること。
 - **権限ルール: ファイルパス指定のルールは `Edit(path)` と `Read(path)` でしか効かない。**
   `Write(path)`、`MultiEdit(path)`、`NotebookEdit(path)`、`Glob(path)` は一切参照されない。
   `Edit` がファイル編集系ツールすべてを、`Read` がファイル読み取り系ツールすべてをカバーする。
