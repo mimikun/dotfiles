@@ -162,6 +162,23 @@ check allow "$tmp/on-feature" "git commit -m x # don't push to master; git push 
 # be trusted, so a commit is denied even if it looks like it lands elsewhere.
 # shellcheck disable=SC2016 # the $( ) is the command under test, not for this shell
 check DENY "$tmp/on-master" 'echo "$(echo "it'"'"'s")" cd '"$tmp"'/on-feature; git commit -m x'
+# A # inside ${...} is part of the expansion, not a comment.
+# shellcheck disable=SC2016 # the expansion is the command under test
+check DENY "$tmp/on-feature" 'echo ${review_x:- #}; git push origin master'
+# Commands inside $(...) and backticks run, even inside double quotes.
+# shellcheck disable=SC2016 # the $( ) is the command under test, not for this shell
+check DENY "$tmp/on-feature" 'echo "$(git push origin master)"'
+# shellcheck disable=SC2016 # the expansion is the command under test
+check DENY "$tmp/on-feature" 'echo `echo #`; git push origin master'
+check DENY "$tmp/on-feature" '(git push origin master)'
+# A quoted heredoc body is text: a commit message may mention a push.
+check allow "$tmp/on-feature" $'git commit -m "$(cat <<\'EOF\'\nfeat: x\n\ngit push origin master\nEOF\n)"'
+# An unquoted heredoc expands $(...), so its body is read as commands.
+check DENY "$tmp/on-feature" $'cat <<EOF\n$(git push origin master)\nEOF'
+check DENY "$tmp/on-feature" $'cat <<\'EOF\'\nnote\nEOF\ngit push origin master'
+# cd only counts where a command starts; as an echo argument it moves nothing.
+check DENY "$tmp/on-master" "echo note cd $tmp/on-feature; git commit -m x"
+check DENY "$tmp/on-master" $'git commit -m "$(cat <<\'EOF\'\nfeat: x\nEOF\n)"'
 # Quoting keeps a path with a space in one word.
 check DENY "$tmp/plain" "cd \"$tmp/on-master\" && git commit -m x"
 
