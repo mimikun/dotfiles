@@ -121,8 +121,14 @@ cd_dir=""
 # awk, not a bash loop: bash took 3 s to walk a 60 KB heredoc one character at
 # a time, and every Bash call waits on this hook. Words come back separated by
 # \037, which a command does not contain.
-tokens=()
-mapfile -t -d $'\037' tokens < <(printf '%s' "$command" | awk '
+#
+# Fail closed. This reader knows '', "", $'' and backslashes, but not quotes
+# nested inside $(...). When it ends with a quote still open, it has misread
+# the command, and a push it hid inside that "quote" would go through
+# (CodeRabbit, PR #3815). Then, or if awk fails, split the old way, where every
+# separator counts even inside quotes: a false deny, never a false allow.
+split_quoted() {
+    printf '%s' "$command" | awk '
     { text = text (NR > 1 ? "\n" : "") $0 }
     function flush() { if (have) printf "%s\037", word; word = ""; have = 0 }
     END {
@@ -130,15 +136,36 @@ mapfile -t -d $'\037' tokens < <(printf '%s' "$command" | awk '
         for (k = 1; k <= n; k++) {
             ch = substr(text, k, 1)
             if (escaped) { word = word ch; escaped = 0; have = 1; continue }
+            # Backslash escapes outside quotes, in "" and in $\047\047, not in \047\047.
             if (ch == "\\" && quote != "\047") { word = word ch; escaped = 1; have = 1; continue }
-            if (quote != "") { word = word ch; if (ch == quote) quote = ""; continue }
-            if (ch == "\047" || ch == "\"") { word = word ch; quote = ch; have = 1 }
+            if (quote != "") {
+                word = word ch
+                if (ch == quote || (quote == "A" && ch == "\047")) quote = ""
+                continue
+            }
+            if (ch == "$" && substr(text, k + 1, 1) == "\047") {
+                word = word "$\047"; quote = "A"; have = 1; k++
+            }
+            else if (ch == "\047" || ch == "\"") { word = word ch; quote = ch; have = 1 }
             else if (ch == " " || ch == "\t") flush()
             else if (ch == ";" || ch == "&" || ch == "|" || ch == "\n") { flush(); printf "&\037" }
             else { word = word ch; have = 1 }
         }
         flush()
-    }')
+        if (quote != "") exit 1
+    }'
+}
+
+tokens=()
+if split=$(split_quoted); then
+    # `read -d`, not `mapfile -d`: mapfile -d needs bash 4.4.
+    while IFS= read -r -d $'\037' token; do
+        tokens+=("$token")
+    done <<<"$split"
+else
+    flat=${command//$'\n'/ ; }
+    read -r -a tokens <<<"${flat//[;&|]/ & }"
+fi
 
 i=0
 count=${#tokens[@]}
