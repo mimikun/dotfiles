@@ -141,6 +141,10 @@ split_quoted() {
     { text = text (NR > 1 ? "\n" : "") $0 }
     function flush() { if (have) printf "%s\037", word; word = ""; have = 0 }
     function sep() { flush(); printf "&\037" }
+    # $(...), backticks and ( ) run in a subshell: a cd inside does not
+    # outlive them. &( and &) mark the scope; they also end a command.
+    function enter(c) { flush(); printf "&(\037"; st[++d] = c }
+    function leave() { flush(); printf "&)\037"; d-- }
     function add(c) { word = word c; have = 1 }
     # Command context: top level, $(...) and backticks.
     function cmd(t) { return t == "" || t == "(" || t == "`" }
@@ -192,8 +196,8 @@ split_quoted() {
             # "A" marks $\047\047: only an apostrophe closes it.
             if (t == "A") { add(ch); if (ch == "\047") d--; continue }
             # Substitutions open everywhere but single quotes.
-            if (ch == "$" && nx == "(") { sep(); st[++d] = "("; k++; continue }
-            if (ch == "`") { sep(); if (t == "`") d--; else st[++d] = "`"; continue }
+            if (ch == "$" && nx == "(") { enter("("); k++; continue }
+            if (ch == "`") { if (t == "`") leave(); else enter("`"); continue }
             if (ch == "$" && nx == "{") { add("${"); st[++d] = "B"; k++; continue }
             if (t == "\"") { add(ch); if (ch == "\"") d--; continue }
             if (t == "B") {
@@ -205,12 +209,14 @@ split_quoted() {
             # Command context from here on.
             if (ch == "$" && nx == "\047") { add("$\047"); st[++d] = "A"; k++; continue }
             if (ch == "\047" || ch == "\"") { add(ch); st[++d] = ch; continue }
-            if (ch == ")" && t == "(") { sep(); d--; continue }
+            # "P" is a ( ) subshell: its ) must not close an enclosing $(.
+            if (ch == ")" && (t == "(" || t == "P")) { leave(); continue }
+            if (ch == "(") { enter("P"); continue }
             if (ch == " " || ch == "\t") { flush(); continue }
             if (ch == "#" && !have) { while (k < n && substr(text, k + 1, 1) != "\n") k++; continue }
             if (ch == "<" && nx == "<" && substr(text, k + 2, 1) != "<" && substr(text, k - 1, 1) != "<") { heredoc(); continue }
             if (ch == "\n") { sep(); if (pending != "") skip_body(); continue }
-            if (index(";&|()", ch)) { sep(); continue }
+            if (index(";&|)", ch)) { sep(); continue }
             add(ch)
         }
         flush()
@@ -240,21 +246,45 @@ fi
 
 i=0
 count=${#tokens[@]}
+saved_dirs=()
 while [ "$i" -lt "$count" ]; do
     token=${tokens[i]}
     i=$((i + 1))
 
+    # A cd inside $(...), backticks or ( ) ends with them.
+    case $token in
+        '&(')
+            saved_dirs+=("$cd_dir")
+            continue
+            ;;
+        '&)')
+            if [ "${#saved_dirs[@]}" -gt 0 ]; then
+                cd_dir=${saved_dirs[${#saved_dirs[@]} - 1]}
+                unset 'saved_dirs[${#saved_dirs[@]}-1]'
+            fi
+            continue
+            ;;
+    esac
+
     # `cd <dir>` moves where every later git in the command runs. The most recent
     # one wins: a shell does not forget the second `cd` because a first one ran.
-    # Only where a command starts: `echo note cd /x` moves nothing.
-    if [ "$token" = "cd" ] && [ "$i" -lt "$count" ] &&
-        { [ "$i" -eq 1 ] || [ "${tokens[i - 2]}" = "&" ]; }; then
+    # Only where a command starts: `echo note cd /x` moves nothing, but
+    # `{ cd /x;` and `then cd /x` do.
+    is_command_start=0
+    if [ "$i" -eq 1 ]; then
+        is_command_start=1
+    else
+        case ${tokens[i - 2]} in
+            '&'* | '{' | '!' | then | do | else | elif | if | while | until | time) is_command_start=1 ;;
+        esac
+    fi
+    if [ "$token" = "cd" ] && [ "$i" -lt "$count" ] && [ "$is_command_start" -eq 1 ]; then
         new_dir=$(unquote "${tokens[i]}")
         case $new_dir in
             # `&` is a segment break, so `cd` had no argument at all. `cd -`
             # returns somewhere this hook cannot name; leave the last known
             # directory in place rather than invent one.
-            '&' | -*) ;;
+            '&'* | -*) ;;
             /* | '~'*) cd_dir=$new_dir ;;
             # A relative hop composes onto wherever the command already is.
             *) cd_dir=${cd_dir:+$cd_dir/}$new_dir ;;
@@ -303,7 +333,7 @@ while [ "$i" -lt "$count" ]; do
             push_targets_protected=0
             while [ "$i" -lt "$count" ]; do
                 case ${tokens[i]} in
-                    '&') break ;;
+                    '&'*) break ;;
                 esac
                 target=$(unquote "${tokens[i]}")
                 case ${target##*:} in
