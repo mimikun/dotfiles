@@ -152,6 +152,16 @@ check DENY "$tmp/on-feature" 'echo "$(echo "it'"'"'s")"; git push origin master'
 check DENY "$tmp/on-feature" "echo 'unclosed; git push origin master"
 # $'...' with an escaped quote is read correctly, so its text stays text.
 check allow "$tmp/on-feature" "git commit -m \$'it\\'s; git push origin master'"
+# A literal A inside $'...' is text; it does not close the quote.
+check DENY "$tmp/on-feature" "echo \$'A'; git push origin master # '"
+# An apostrophe in a comment opens no quote.
+check DENY "$tmp/on-master" "echo \"note cd $tmp/on-feature \"; git commit --allow-empty -m test # '"
+check DENY "$tmp/plain" "git -C \"$tmp/on-master\" commit -m test # it's"
+check allow "$tmp/on-feature" "git commit -m x # don't push to master; git push origin master"
+# When the quotes cannot be read, a cd or -C path read from the rest cannot
+# be trusted, so a commit is denied even if it looks like it lands elsewhere.
+# shellcheck disable=SC2016 # the $( ) is the command under test, not for this shell
+check DENY "$tmp/on-master" 'echo "$(echo "it'"'"'s")" cd '"$tmp"'/on-feature; git commit -m x'
 # Quoting keeps a path with a space in one word.
 check DENY "$tmp/plain" "cd \"$tmp/on-master\" && git commit -m x"
 
