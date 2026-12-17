@@ -171,8 +171,8 @@ git push origin HEAD:master
   （`dot_claude/private_settings.json`）。ファイルを直接編集すると drift が発生する。
   編集後に `chezmoi add` を実行するか、`chezmoi edit` を使うこと。
   **git リポジトリかどうかでバックアップの有無を判断しないこと。**
-- **マージ後の手元への反映は本人が行う**（`git pull` と `chezmoi apply`）。
-  AI は `chezmoi update` を実行も提案もしない。
+- **マージ後の手元への反映は `git pull` と `chezmoi apply` で行う。** 既定では本人がやる。
+  AI は頼まれたときだけ、この2つで反映する。`chezmoi update` は実行も提案もしない。
 - **`~/.claude/` のソースリポジトリ `mimikun/dotfiles` は公開。**
   ここに挙げたファイルを編集すると外から読める。**何を書いてよいかは
   `CLAUDE.md` の「🧠 memory の置き場所」にある。**
