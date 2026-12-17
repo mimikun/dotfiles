@@ -139,6 +139,14 @@ check DENY "$tmp/on-feature" $'git status\ngit push origin HEAD:master'
 check DENY "$tmp/plain" $'cd '"$tmp"$'/on-master\ngit commit -m x'
 check DENY "$tmp/on-feature" $'echo start\ngit -C '"$tmp"$'/on-master commit -m x'
 check allow "$tmp/on-master" $'cd '"$tmp"$'/on-feature\ngit commit -m x'
+# Separators inside quotes are message text, not commands.
+check allow "$tmp/on-feature" $'git commit -m "Document workflow\ngit push origin master\n"'
+check allow "$tmp/on-feature" "git commit -m 'note; git push origin master'"
+check allow "$tmp/on-feature" 'git commit -m "say \"x\"; git push origin master"'
+# A quote closed on the first line leaves the second line a real command.
+check DENY "$tmp/on-feature" $'git commit -m "x"\ngit push origin master'
+# Quoting keeps a path with a space in one word.
+check DENY "$tmp/plain" "cd \"$tmp/on-master\" && git commit -m x"
 
 # mimikun.agent-system grants direct master commits in its own AGENTS.md.
 check allow "$tmp/mimikun.agent-system" 'git commit -m "chore: x"'
