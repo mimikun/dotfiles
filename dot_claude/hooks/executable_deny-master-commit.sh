@@ -117,15 +117,21 @@ cd_dir=""
 # first one, so a push on the second line went through (2026-12-16).
 # Separators inside quotes are text, not separators: a commit message that
 # mentions `git push origin master` on its own line is still a commit. Quotes
-# stay on the word for `unquote`. Heredoc bodies are still read as commands.
+# stay on the word for `unquote`.
 # awk, not a bash loop: bash took 3 s to walk a 60 KB heredoc one character at
 # a time, and every Bash call waits on this hook. Words come back separated by
 # \037, which a command does not contain.
 #
-# Fail closed. This reader knows '', "", $'' and backslashes, but not quotes
-# nested inside $(...). When it ends with a quote still open, it has misread
-# the command, and a push it hid inside that "quote" would go through
-# (CodeRabbit, PR #3815). Then, or if awk fails, split the old way, where every
+# The reader keeps a stack of contexts, because each one changes what a
+# character means: '', $'', "", ${...}, $(...), backticks. Commands inside
+# $(...) and backticks run, even inside "", so they are read as commands and
+# bounded by `&`. A # starts a comment only where a word starts in command
+# context. A quoted heredoc ('EOF', "EOF", \EOF) has a literal body and is
+# skipped; an unquoted one expands $(...), so its body is read as commands.
+# Each of these was a way past the guard (CodeRabbit, PR #3815).
+#
+# Fail closed. When the reader ends inside a context or a heredoc, it has
+# misread the command. Then, or if awk fails, split the old way, where every
 # separator counts even inside quotes. That split also breaks quoted words
 # apart, so a `cd` or a `-C "a b"` path read from it cannot be trusted to say
 # where a commit lands: any commit or push in such a command is denied outright.
@@ -134,32 +140,81 @@ split_quoted() {
     printf '%s' "$command" | awk '
     { text = text (NR > 1 ? "\n" : "") $0 }
     function flush() { if (have) printf "%s\037", word; word = ""; have = 0 }
+    function sep() { flush(); printf "&\037" }
+    function add(c) { word = word c; have = 1 }
+    # Command context: top level, $(...) and backticks.
+    function cmd(t) { return t == "" || t == "(" || t == "`" }
+    # Read a heredoc operator at k (the first <). Only a quoted delimiter is
+    # remembered: an unquoted body expands $(...) and must be read as commands.
+    function heredoc(   c, e, quoted) {
+        flush(); k += 2; strip = 0
+        if (substr(text, k, 1) == "-") { strip = 1; k++ }
+        while (substr(text, k, 1) ~ /[ \t]/) k++
+        delim = ""; quoted = 0
+        while (k <= n) {
+            c = substr(text, k, 1)
+            if (c == "\047" || c == "\"") {
+                e = index(substr(text, k + 1), c)
+                if (!e) exit 1
+                delim = delim substr(text, k + 1, e - 1); quoted = 1; k += e + 1
+            }
+            else if (c == "\\") { delim = delim substr(text, k + 1, 1); quoted = 1; k += 2 }
+            else if (c ~ /[ \t\n;&|()<>]/) break
+            else { delim = delim c; k++ }
+        }
+        k--
+        if (quoted) {
+            if (pending != "") exit 1
+            pending = delim; pstrip = strip
+        }
+    }
+    # At the newline after a quoted heredoc operator: jump past its body.
+    function skip_body(   p, e, line, l) {
+        p = k + 1
+        while (p <= n) {
+            e = index(substr(text, p), "\n")
+            line = e ? substr(text, p, e - 1) : substr(text, p)
+            l = line
+            if (pstrip) sub(/^\t+/, "", l)
+            if (l == pending) { k = p + length(line) - 1; pending = ""; return }
+            if (!e) break
+            p += e
+        }
+        exit 1
+    }
     END {
-        n = length(text)
+        n = length(text); d = 0
         for (k = 1; k <= n; k++) {
-            ch = substr(text, k, 1)
-            if (escaped) { word = word ch; escaped = 0; have = 1; continue }
-            # Backslash escapes outside quotes, in "" and in $\047\047, not in \047\047.
-            if (ch == "\\" && quote != "\047") { word = word ch; escaped = 1; have = 1; continue }
-            if (quote != "") {
-                word = word ch
-                # "A" marks $\047\047: only an apostrophe closes it, never a literal A.
-                if (quote == "A" ? ch == "\047" : ch == quote) quote = ""
+            ch = substr(text, k, 1); nx = substr(text, k + 1, 1); t = d ? st[d] : ""
+            if (escaped) { add(ch); escaped = 0; continue }
+            if (t == "\047") { add(ch); if (ch == "\047") d--; continue }
+            if (ch == "\\") { add(ch); escaped = 1; continue }
+            # "A" marks $\047\047: only an apostrophe closes it.
+            if (t == "A") { add(ch); if (ch == "\047") d--; continue }
+            # Substitutions open everywhere but single quotes.
+            if (ch == "$" && nx == "(") { sep(); st[++d] = "("; k++; continue }
+            if (ch == "`") { sep(); if (t == "`") d--; else st[++d] = "`"; continue }
+            if (ch == "$" && nx == "{") { add("${"); st[++d] = "B"; k++; continue }
+            if (t == "\"") { add(ch); if (ch == "\"") d--; continue }
+            if (t == "B") {
+                add(ch)
+                if (ch == "}") d--
+                else if (ch == "\047" || ch == "\"") st[++d] = ch
                 continue
             }
-            if (ch == "$" && substr(text, k + 1, 1) == "\047") {
-                word = word "$\047"; quote = "A"; have = 1; k++
-            }
-            else if (ch == "\047" || ch == "\"") { word = word ch; quote = ch; have = 1 }
-            # A # that starts a word comments out the rest of the line. Read as
-            # text, an apostrophe in it ("# don\047t") left a quote open.
-            else if (ch == "#" && !have) { while (k < n && substr(text, k + 1, 1) != "\n") k++ }
-            else if (ch == " " || ch == "\t") flush()
-            else if (ch == ";" || ch == "&" || ch == "|" || ch == "\n") { flush(); printf "&\037" }
-            else { word = word ch; have = 1 }
+            # Command context from here on.
+            if (ch == "$" && nx == "\047") { add("$\047"); st[++d] = "A"; k++; continue }
+            if (ch == "\047" || ch == "\"") { add(ch); st[++d] = ch; continue }
+            if (ch == ")" && t == "(") { sep(); d--; continue }
+            if (ch == " " || ch == "\t") { flush(); continue }
+            if (ch == "#" && !have) { while (k < n && substr(text, k + 1, 1) != "\n") k++; continue }
+            if (ch == "<" && nx == "<" && substr(text, k + 2, 1) != "<" && substr(text, k - 1, 1) != "<") { heredoc(); continue }
+            if (ch == "\n") { sep(); if (pending != "") skip_body(); continue }
+            if (index(";&|()", ch)) { sep(); continue }
+            add(ch)
         }
         flush()
-        if (quote != "") exit 1
+        if (d || escaped || pending != "") exit 1
     }'
 }
 
@@ -191,7 +246,9 @@ while [ "$i" -lt "$count" ]; do
 
     # `cd <dir>` moves where every later git in the command runs. The most recent
     # one wins: a shell does not forget the second `cd` because a first one ran.
-    if [ "$token" = "cd" ] && [ "$i" -lt "$count" ]; then
+    # Only where a command starts: `echo note cd /x` moves nothing.
+    if [ "$token" = "cd" ] && [ "$i" -lt "$count" ] &&
+        { [ "$i" -eq 1 ] || [ "${tokens[i - 2]}" = "&" ]; }; then
         new_dir=$(unquote "${tokens[i]}")
         case $new_dir in
             # `&` is a segment break, so `cd` had no argument at all. `cd -`
