@@ -1,0 +1,22 @@
+dot_claude/hooks/executable_deny-master-commit.sh
+  s_ae4396c186933c::t_24fa0b042a6ef7 130,139,141-144,147,155
+  s_ae4396c186933c::t_bfbb0ef281a9fa 124-129,131,145-146,148-149,156-168
+scripts/test-master-guard.sh
+  s_ae4396c186933c::t_a85f4e86c3583f 148-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "79ac599d251e42e2712b617a008c8502a0ece0b5",
+  "prompts": {},
+  "sessions": {
+    "s_ae4396c186933c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6f58492-52be-4457-8d6b-f075fbf8c46f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuto Tanaka <git@mimikun.dev>"
+    }
+  }
+}
