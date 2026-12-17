@@ -183,6 +183,16 @@ git push origin HEAD:master
   （`mimikun.agent-system` に P07 として記録済み。実際に効くフラグは `IS_DEMO`）。
 - `~/.claude/hooks/check-settings-env.sh` がセッション開始時に同じチェックを再実行するが、
   見ているのは settings.json だけ。会話の中で設定名を挙げる場合は対象外なので、先に grep すること。
+- **Claude Code の挙動（環境変数・設定キー・組み込みエージェントなど）について書くときは、
+  ドキュメントかバイナリで裏付けた内容だけを書き、根拠を併記する**（URL、または実行した
+  コマンドと出力）。裏付けが取れなければ「未確認」と書き、推測で埋めない。
+  - **バイナリの grep で言えるのは「その文字列がある」ことだけ。** 効く範囲・優先順位・
+    **存在しないこと**は言えない。バイナリは圧縮されていて名前どうしがつながって出るので、
+    見えないことは存在しないことの証拠にならない
+  - 挙動はドキュメントで確かめる。環境変数は https://code.claude.com/docs/en/env-vars 、
+    サブエージェントのモデルは https://code.claude.com/docs/en/sub-agents にある
+  - 2026-12-18 に、この2つを読まずに4回断定した。うち1回は、載っている変数を
+    「存在しない」と言った（`mimikun.agent-system` の M05）
 - **権限ルール: ファイルパス指定のルールは `Edit(path)` と `Read(path)` でしか効かない。**
   `Write(path)`、`MultiEdit(path)`、`NotebookEdit(path)`、`Glob(path)` は一切参照されない。
   `Edit` がファイル編集系ツールすべてを、`Read` がファイル読み取り系ツールすべてをカバーする。
