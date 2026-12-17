@@ -145,6 +145,13 @@ check allow "$tmp/on-feature" "git commit -m 'note; git push origin master'"
 check allow "$tmp/on-feature" 'git commit -m "say \"x\"; git push origin master"'
 # A quote closed on the first line leaves the second line a real command.
 check DENY "$tmp/on-feature" $'git commit -m "x"\ngit push origin master'
+# A quote the reader cannot follow must not hide a later push (fail closed).
+check DENY "$tmp/on-feature" "echo \$'it\\'s'; git push origin master"
+# shellcheck disable=SC2016 # the $( ) is the command under test, not for this shell
+check DENY "$tmp/on-feature" 'echo "$(echo "it'"'"'s")"; git push origin master'
+check DENY "$tmp/on-feature" "echo 'unclosed; git push origin master"
+# $'...' with an escaped quote is read correctly, so its text stays text.
+check allow "$tmp/on-feature" "git commit -m \$'it\\'s; git push origin master'"
 # Quoting keeps a path with a space in one word.
 check DENY "$tmp/plain" "cd \"$tmp/on-master\" && git commit -m x"
 
