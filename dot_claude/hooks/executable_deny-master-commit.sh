@@ -112,13 +112,33 @@ check_git() {
 
 cd_dir=""
 
-# A newline ends a command just as `;` does. `read` stops at the first one, so
-# without this a push on the second line of a multi-line command was never
-# parsed, and went through (2026-12-16).
-flat=${command//$'\n'/ ; }
-
-# Word splitting is the point here: the operators become their own tokens.
-read -r -a tokens <<<"${flat//[;&|]/ & }"
+# Split into words, and turn every command separator into a `&` token. A
+# newline ends a command just as `;` does: splitting with `read` stopped at the
+# first one, so a push on the second line went through (2026-12-16).
+# Separators inside quotes are text, not separators: a commit message that
+# mentions `git push origin master` on its own line is still a commit. Quotes
+# stay on the word for `unquote`. Heredoc bodies are still read as commands.
+# awk, not a bash loop: bash took 3 s to walk a 60 KB heredoc one character at
+# a time, and every Bash call waits on this hook. Words come back separated by
+# \037, which a command does not contain.
+tokens=()
+mapfile -t -d $'\037' tokens < <(printf '%s' "$command" | awk '
+    { text = text (NR > 1 ? "\n" : "") $0 }
+    function flush() { if (have) printf "%s\037", word; word = ""; have = 0 }
+    END {
+        n = length(text)
+        for (k = 1; k <= n; k++) {
+            ch = substr(text, k, 1)
+            if (escaped) { word = word ch; escaped = 0; have = 1; continue }
+            if (ch == "\\" && quote != "\047") { word = word ch; escaped = 1; have = 1; continue }
+            if (quote != "") { word = word ch; if (ch == quote) quote = ""; continue }
+            if (ch == "\047" || ch == "\"") { word = word ch; quote = ch; have = 1 }
+            else if (ch == " " || ch == "\t") flush()
+            else if (ch == ";" || ch == "&" || ch == "|" || ch == "\n") { flush(); printf "&\037" }
+            else { word = word ch; have = 1 }
+        }
+        flush()
+    }')
 
 i=0
 count=${#tokens[@]}
