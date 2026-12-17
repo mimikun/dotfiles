@@ -183,6 +183,12 @@ git push origin HEAD:master
   （`mimikun.agent-system` に P07 として記録済み。実際に効くフラグは `IS_DEMO`）。
 - `~/.claude/hooks/check-settings-env.sh` がセッション開始時に同じチェックを再実行するが、
   見ているのは settings.json だけ。会話の中で設定名を挙げる場合は対象外なので、先に grep すること。
+- **`CLAUDE_CODE_SUBAGENT_MODEL` は組み込みの `Explore` に効かない。** 呼び出しで
+  `model` を省くと、親セッションのモデル（Opus）のまま動く。**Explore を呼ぶときは
+  `model: "haiku"` を明示する**（明示すれば Haiku になる）。エラーも警告も出ないので、
+  書き忘れは料金でしか気づけない。2026-12-18 に、Explore 自身にシステムプロンプト上の
+  モデル ID を答えさせて実測した。**他の組み込みエージェント（`Plan` など）は未検証** —
+  効いている前提で扱わず、同じ方法で確かめること。
 - **権限ルール: ファイルパス指定のルールは `Edit(path)` と `Read(path)` でしか効かない。**
   `Write(path)`、`MultiEdit(path)`、`NotebookEdit(path)`、`Glob(path)` は一切参照されない。
   `Edit` がファイル編集系ツールすべてを、`Read` がファイル読み取り系ツールすべてをカバーする。
