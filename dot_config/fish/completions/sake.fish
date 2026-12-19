@@ -79,7 +79,7 @@ function __sake_clear_perform_completion_once_result
     __sake_debug ""
     __sake_debug "========= clearing previously set __sake_perform_completion_once_result variable =========="
     set --erase __sake_perform_completion_once_result
-    __sake_debug "Succesfully erased the variable __sake_perform_completion_once_result"
+    __sake_debug "Successfully erased the variable __sake_perform_completion_once_result"
 end
 
 function __sake_requires_order_preservation

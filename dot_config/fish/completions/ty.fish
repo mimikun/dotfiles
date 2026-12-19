@@ -32,6 +32,7 @@ complete -c ty -n "__fish_ty_needs_command" -f -a "version" -d 'Display ty\'s ve
 complete -c ty -n "__fish_ty_needs_command" -f -a "generate-shell-completion" -d 'Generate shell completion'
 complete -c ty -n "__fish_ty_needs_command" -f -a "explain" -d 'Explain rules and other parts of ty'
 complete -c ty -n "__fish_ty_needs_command" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
+complete -c ty -n "__fish_ty_using_subcommand check" -l baseline -d 'Path to a JSON diagnostic baseline (preview)' -r
 complete -c ty -n "__fish_ty_using_subcommand check" -l project -d 'Run the command within the given project directory' -r
 complete -c ty -n "__fish_ty_using_subcommand check" -l python -d 'Path to your project\'s Python environment or interpreter' -r
 complete -c ty -n "__fish_ty_using_subcommand check" -l typeshed -d 'Custom directory to use for stdlib typeshed stubs' -r
@@ -55,13 +56,15 @@ complete -c ty -n "__fish_ty_using_subcommand check" -l output-format -d 'The fo
 concise\t'Print diagnostics concisely, one per line'
 gitlab\t'Print diagnostics in the JSON format expected by GitLab Code Quality reports'
 github\t'Print diagnostics in the format used by GitHub Actions workflow error annotations'
-junit\t'Print diagnostics as a JUnit-style XML report'"
-complete -c ty -n "__fish_ty_using_subcommand check" -l exclude -d 'Glob patterns for files to exclude from type checking' -r
-complete -c ty -n "__fish_ty_using_subcommand check" -l color -d 'Control when colored output is used' -r -f -a "auto\t'Display colors if the output goes to an interactive terminal'
+junit\t'Print diagnostics as a JUnit-style XML report'
+sarif\t'Print diagnostics as a SARIF report'"
+complete -c ty -n "__fish_ty_using_subcommand check" -l exclude -d 'Glob patterns for files and directories to exclude from type checking' -r
+complete -c ty -n "__fish_ty_using_subcommand check" -l color -d 'Control when colored output is used' -r -f -a "auto\t'Use color when writing to a terminal, unless overridden by the environment'
 always\t'Always display colors'
 never\t'Never display colors'"
 complete -c ty -n "__fish_ty_using_subcommand check" -l fix -d 'Apply fixes to resolve errors'
 complete -c ty -n "__fish_ty_using_subcommand check" -l add-ignore -d 'Adds `ty: ignore` comments to suppress all rule diagnostics'
+complete -c ty -n "__fish_ty_using_subcommand check" -l update-baseline -d 'Create or update the configured diagnostic baseline (preview)'
 complete -c ty -n "__fish_ty_using_subcommand check" -s v -l verbose -d 'Use verbose output (or `-vv` and `-vvv` for more verbose output)'
 complete -c ty -n "__fish_ty_using_subcommand check" -s q -l quiet -d 'Use quiet output (or `-qq` for silent output)'
 complete -c ty -n "__fish_ty_using_subcommand check" -l error-on-warning -d 'Use exit code 1 if there are any warning-level diagnostics'
@@ -72,7 +75,7 @@ complete -c ty -n "__fish_ty_using_subcommand check" -l respect-ignore-files -d 
 complete -c ty -n "__fish_ty_using_subcommand check" -l no-respect-ignore-files
 complete -c ty -n "__fish_ty_using_subcommand check" -l force-exclude -d 'Enforce exclusions, even for paths passed to ty directly on the command-line. Use `--no-force-exclude` to disable'
 complete -c ty -n "__fish_ty_using_subcommand check" -l no-force-exclude
-complete -c ty -n "__fish_ty_using_subcommand check" -l exclude-scripts -d 'Exclude files containing PEP 723 inline script metadata unless passed explicitly. Use `--include-scripts` to disable'
+complete -c ty -n "__fish_ty_using_subcommand check" -l exclude-scripts -d 'Exclude files containing PEP 723 inline script metadata. ty checks scripts passed explicitly on the command line unless you use `--force-exclude`. Use `--include-scripts` to disable'
 complete -c ty -n "__fish_ty_using_subcommand check" -l include-scripts
 complete -c ty -n "__fish_ty_using_subcommand check" -l no-progress -d 'Hide all progress outputs'
 complete -c ty -n "__fish_ty_using_subcommand check" -s h -l help -d 'Print help (see more with \'--help\')'
