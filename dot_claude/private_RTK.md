@@ -21,9 +21,8 @@ which rtk             # Verify correct binary
 
 ⚠️ **Name collision**: If `rtk gain` fails, you may have reachingforthejack/rtk (Rust Type Kit) installed instead.
 
-## Hook-Based Usage
+## Not hooked into Claude Code
 
-All other commands are automatically rewritten by the Claude Code hook.
-Example: `git status` → `rtk git status` (transparent, 0 tokens overhead)
-
-Refer to CLAUDE.md for full command reference.
+The `rtk hook claude` PreToolUse hook was removed on 2026-12-31. It rewrote commands
+after auto mode had reviewed them, which voided the review of every other call in the
+same response. Run `rtk <cmd>` explicitly when its output is wanted.

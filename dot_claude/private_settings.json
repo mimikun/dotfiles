@@ -163,15 +163,6 @@
       {
         "hooks": [
           {
-            "command": "rtk hook claude",
-            "type": "command"
-          }
-        ],
-        "matcher": "Bash"
-      },
-      {
-        "hooks": [
-          {
             "command": "bash '/home/mimikun/.claude/hooks/todoist-sync-reminder.sh'",
             "type": "command"
           }
