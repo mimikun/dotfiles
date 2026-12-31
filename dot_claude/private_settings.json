@@ -41,7 +41,7 @@
     "mattpocock-skills@claude-plugins-official": true,
     "obsidian@obsidian-skills": true,
     "reviewable-html-workbench@reviewable-html-workbench-local": true,
-    "understand-anything@understand-anything": true
+    "understand-anything@understand-anything": false
   },
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
