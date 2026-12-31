@@ -51,6 +51,19 @@
   「1枚に収まる」は目視の推測では確定しない
 - **出来上がった PDF を画像として見る。** 見ないと崩れに気づけない
 
+## 🐚 Bash ツール
+
+シェルは zsh。2026-12 の失敗を集計して、繰り返していたものだけを置く。
+
+- **作業用ディレクトリは `mktemp -d` で新しく作る。** `rm -rf x && mkdir x` で
+  作り直さない。再帰的な rm はフックが拒否し、コマンド全体が動かない
+- **Web の取得に `curl` / `wget` を使わない**（deny 済み）。`web-fetch` エージェントを使う
+- **glob は引用符で囲む:** `--include='*.md'`、`unzip -p x.jar 'assets/*/lang/ja_jp.json'`。
+  zsh は一致が無い glob をエラーにして、そのコマンドを実行しない。
+  あるか分からないファイルは `find <dir> -name '<pattern>'` で探す
+- **Windows の PowerShell はフルパスで呼ぶ**（PATH に無い）:
+  `/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe`
+
 ## 🌐 言語ポリシー
 
 - **チャットでの応答:** 常に日本語
@@ -115,6 +128,7 @@
 
 ```
 git worktree add ../<repo>-<desc> <branch>   # 作業 → commit → push
+cd <元のリポジトリ>                            # 消す worktree の中に居たまま消さない
 git worktree remove ../<repo>-<desc>         # 終わったら必ず消す
 git branch -d <branch>                       # PR を出したら手元には残さない
 ```
